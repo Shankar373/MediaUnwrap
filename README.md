@@ -22,3 +22,19 @@ Open http://127.0.0.1:8000. Do not expose this local application to the public i
 ## Tests
 Install test dependencies with `pip install -r requirements-dev.txt`.
 `python -m unittest discover -s tests -v`
+
+## Public browser edition (no server upload)
+The Vite site uses a self-hosted, single-threaded FFmpeg WebAssembly engine loaded on demand and runs conversion in a worker. Its conservative limit is 100 MB / 10 minutes. The browser may require less for larger or high-resolution files. No remote FFmpeg server is required. The Python app above remains a separate local alternative.
+
+```bash
+npm ci
+npm run build
+npm run preview
+```
+
+For browser end-to-end tests, install native FFmpeg and `npx playwright install chromium`, then run `npm test`. CI uses synthetic fixtures and tests photo, resized-video and MP3 downloads before deploy.
+
+Enable free GitHub Pages using **Settings → Pages → Source: GitHub Actions** in this repository, then run the "Verify and publish MediaUnwrap" workflow. It builds and tests the public static site. Publication is confirmed only after the deployment succeeds. No guarantee of search ranking or indexing.
+
+### Third-party engine notices
+The browser build includes unmodified npm releases `@ffmpeg/ffmpeg@0.13.0` (MIT) and `@ffmpeg/core@0.13.0` (GPL-2.0-or-later). Their license notices are copied to the static output. The upstream source and build scripts are published at https://github.com/ffmpegwasm/ffmpeg.wasm (release 0.13.0); the exact npm versions and integrity hashes are pinned in package-lock.json. FFmpeg itself is at https://ffmpeg.org/; see the upstream project for its bundled codec sources and licenses.

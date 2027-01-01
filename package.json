@@ -1,0 +1,1 @@
+{"name":"mediaunwrap","version":"1.1.0","private":true,"type":"module","scripts":{"dev":"vite --host 127.0.0.1","build":"node scripts/prepare-engine.mjs && vite build","preview":"vite preview --host 127.0.0.1","test":"playwright test"},"dependencies":{"@ffmpeg/core":"0.13.0","@ffmpeg/ffmpeg":"0.13.0"},"devDependencies":{"@playwright/test":"^1.66.1","vite":"^7.2.0"}}
