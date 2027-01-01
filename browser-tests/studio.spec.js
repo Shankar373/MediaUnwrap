@@ -43,3 +43,23 @@ test('live browser accepts authorized files and converts photo, video and audio'
     expect(errors).toEqual([]);
   }finally{rmSync(dir,{recursive:true,force:true})}
 });
+
+test('branch-hosted entry can load the exact CDN fallback and export a photo',async({page})=>{
+  const dir=mkdtempSync(join(tmpdir(),'mediaunwrap-fallback-'));
+  const photo=join(dir,'photo.png');
+  try{
+    execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','color=c=blue:s=120x160','-frames:v','1','-threads','1',photo]);
+    await page.route('**/engine/ffmpeg-core.wasm',async route=>{
+      if(route.request().method()==='HEAD')await route.fulfill({status:404,body:'branch source lacks binary'});
+      else await route.continue();
+    });
+    await page.goto('/');
+    await page.locator('#file').setInputFiles(photo);await page.locator('#rights').check();
+    await page.locator('#analyze').click();
+    await expect(page.locator('#options')).toBeVisible({timeout:120000});
+    await page.locator('#format').selectOption('webp');
+    const [p]=await Promise.all([page.waitForEvent('download',{timeout:120000}),page.locator('#convert').click()]);
+    const out=join(dir,'fallback.webp');await p.saveAs(out);
+    expect(readFileSync(out).subarray(8,12).toString()).toBe('WEBP');
+  }finally{rmSync(dir,{recursive:true,force:true})}
+});

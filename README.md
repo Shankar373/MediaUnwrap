@@ -38,3 +38,6 @@ Enable free GitHub Pages using **Settings → Pages → Source: GitHub Actions**
 
 ### Third-party engine notices
 The browser build includes unmodified npm releases `@ffmpeg/ffmpeg@0.13.0` (MIT) and `@ffmpeg/core@0.13.0` (GPL-2.0-or-later). Their license notices are copied to the static output. The upstream source and build scripts are published at https://github.com/ffmpegwasm/ffmpeg.wasm (release 0.13.0); the exact npm versions and integrity hashes are pinned in package-lock.json. FFmpeg itself is at https://ffmpeg.org/; see the upstream project for its bundled codec sources and licenses.
+
+### Branch-hosting fallback
+If a Pages repository is set to deploy its root instead of the tested Actions artifact, the tracked root index and compiled JS assets also provide the same app. The fallback loads the **exact pinned open-source engine** from the npm CDN, verifies its SHA-256 before use, and still processes media only on-device. Rebuild those small root assets with `npm run build && node scripts/prepare-root-fallback.mjs`. Preferred Actions deployments serve the full same-origin engine and are tested before release.

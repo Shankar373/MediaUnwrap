@@ -6,12 +6,36 @@ const images=new Set(['jpg','jpeg','png','webp']);
 const mime={mp4:'video/mp4',webm:'video/webm',mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',jpg:'image/jpeg',png:'image/png',webp:'image/webp'};
 let ff=null,busy=false;
 const base=()=>new URL('./engine/',document.baseURI);
+const pinnedCore={
+  'ffmpeg-core.js':'3768cf6956aed622263e073851e8fbda70fc18edf6b4daa66d04ae55ed262b5f',
+  'ffmpeg-core.wasm':'835a6df221f059011db44c2d3a77bdfc3028518e505e9deb05c380ccc6fd5996'
+};
+async function verifiedCoreBlob(name,mime){
+  const response=await fetch('https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.13.0/dist/esm/'+name,{credentials:'omit',mode:'cors'});
+  if(!response.ok)throw Error('Conversion engine unavailable.');
+  const bytes=await response.arrayBuffer();
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+  if(digest!==pinnedCore[name])throw Error('Conversion engine integrity check failed.');
+  return URL.createObjectURL(new Blob([bytes],{type:mime}));
+}
+
 async function getEngine(status) {
   if(ff?.loaded)return ff;
   status('Loading private conversion engine (first use may take a moment)…');
   ff=new FFmpeg();
-  try{await ff.load({coreURL:new URL('ffmpeg-core.js',base()).href,wasmURL:new URL('ffmpeg-core.wasm',base()).href});return ff;}
-  catch(e){ff.terminate();ff=null;throw Error('Could not load the local conversion engine. Check your connection and reload.');}
+  let blobs=[];
+  try{
+    let coreURL=new URL('ffmpeg-core.js',base()).href,wasmURL=new URL('ffmpeg-core.wasm',base()).href;
+    // Branch-based static hosting serves the small compiled entry point; download only pinned,
+    // open-source engine assets from their official npm CDN when local assets are unavailable.
+    let available=false;try{available=(await fetch(wasmURL,{method:'HEAD',credentials:'same-origin'})).ok}catch{}
+    if(!available){
+      coreURL=await verifiedCoreBlob('ffmpeg-core.js','text/javascript');blobs.push(coreURL);
+      wasmURL=await verifiedCoreBlob('ffmpeg-core.wasm','application/wasm');blobs.push(wasmURL);
+    }
+    await ff.load({coreURL,wasmURL});return ff;
+  }
+  catch(e){ff.terminate();ff=null;throw Error('Could not load the local conversion engine. Check your connection and reload.');}finally{for(const b of blobs)URL.revokeObjectURL(b)}
 }
 function extension(file){
   const ext=file.name.split('.').pop().toLowerCase();
