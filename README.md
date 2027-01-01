@@ -41,3 +41,6 @@ The browser build includes unmodified npm releases `@ffmpeg/ffmpeg@0.13.0` (MIT)
 
 ### Branch-hosting fallback
 If a Pages repository is set to deploy its root instead of the tested Actions artifact, the tracked root index and compiled JS assets also provide the same app. The fallback loads the **exact pinned open-source engine** from the npm CDN, verifies its SHA-256 before use, and still processes media only on-device. Rebuild those small root assets with `npm run build && node scripts/prepare-root-fallback.mjs`. Preferred Actions deployments serve the full same-origin engine and are tested before release.
+
+### Public link-only flow
+The public site has no file upload picker. Paste a direct, authorized HTTPS media URL that allows browser requests; one Analyze Link action imports and inspects the media on-device. Social platform page URLs show an in-app explanation instead of redirecting or claiming stream extraction. The local Python edition retains optional file conversion for private use. Browser tests use synthetic media at mocked direct HTTPS URLs and real FFmpeg WASM conversion.

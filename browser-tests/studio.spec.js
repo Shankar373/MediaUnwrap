@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-test('live browser accepts authorized files and converts photo, video and audio',async({page})=>{
+test('link-only flow fetches permitted media and converts photo, video and audio',async({page})=>{
   const dir=mkdtempSync(join(tmpdir(),'mediaunwrap-e2e-'));
   const photo=join(dir,'photo.png'),video=join(dir,'video.mp4');
   try {
@@ -14,20 +14,25 @@ test('live browser accepts authorized files and converts photo, video and audio'
     await page.goto('/');
     await page.locator('#url').fill('https://www.youtube.com/shorts/example');
     await page.locator('#import').click();
-    await expect(page.locator('#guidance')).toContainText('official export');
+    await expect(page.locator('#guidance')).toContainText('page link detected');
     await page.locator('#url').fill('https://www.instagram.com/reel/example/');
     await page.locator('#import').click();
-    await expect(page.locator('#guidance')).toContainText('official export');
-    await page.locator('#file').setInputFiles(photo);
+    await expect(page.locator('#guidance')).toContainText('page link detected');
+    expect(await page.locator('input[type=file]').count()).toBe(0);
+    await page.route('https://media.example.test/photo',r=>r.fulfill({path:photo,contentType:'image/png',headers:{'access-control-allow-origin':'*'}}));
+    await page.route('https://media.example.test/video.mp4',r=>r.fulfill({path:video,contentType:'video/mp4',headers:{'access-control-allow-origin':'*'}}));
+    await page.locator('#url').fill('https://media.example.test/photo');
+    await page.locator('#import').click();
+    await expect(page.locator('#result')).toContainText('Confirm');
     await page.locator('#rights').check();
-    await page.locator('#analyze').click();
+    await page.locator('#import').click();
     await expect(page.locator('#options')).toBeVisible({timeout:120000});
     await page.locator('#format').selectOption('webp');
     const [p]=await Promise.all([page.waitForEvent('download',{timeout:120000}),page.locator('#convert').click()]);
     const convertedPhoto=join(dir,'photo.webp');await p.saveAs(convertedPhoto);
     expect(readFileSync(convertedPhoto).subarray(8,12).toString()).toBe('WEBP');
-    await page.locator('#file').setInputFiles(video);
-    await page.locator('#analyze').click();
+    await page.locator('#url').fill('https://media.example.test/video.mp4');
+    await page.locator('#import').click();
     await expect(page.locator('#options')).toBeVisible({timeout:120000});
     await page.locator('#format').selectOption('mp4');
     await page.locator('#quality').selectOption('360');
@@ -54,8 +59,9 @@ test('branch-hosted entry can load the exact CDN fallback and export a photo',as
       else await route.continue();
     });
     await page.goto('/');
-    await page.locator('#file').setInputFiles(photo);await page.locator('#rights').check();
-    await page.locator('#analyze').click();
+    await page.route('https://media.example.test/photo.png',r=>r.fulfill({path:photo,contentType:'image/png',headers:{'access-control-allow-origin':'*'}}));
+    await page.locator('#url').fill('https://media.example.test/photo.png');await page.locator('#rights').check();
+    await page.locator('#import').click();
     await expect(page.locator('#options')).toBeVisible({timeout:120000});
     await page.locator('#format').selectOption('webp');
     const [p]=await Promise.all([page.waitForEvent('download',{timeout:120000}),page.locator('#convert').click()]);

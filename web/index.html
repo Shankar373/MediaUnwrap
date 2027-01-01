@@ -11,29 +11,66 @@
 :root{font-family:system-ui,sans-serif;color:#edede4;background:#111b1a;--accent:#a6e4bc;--muted:#aab9b3}*{box-sizing:border-box}body{margin:0}main{max-width:960px;margin:auto;padding:28px 18px 60px}header{display:flex;align-items:center;justify-content:space-between;gap:14px}strong.logo{font-size:23px;letter-spacing:-1px;color:var(--accent)}small,.muted{color:var(--muted)}h1{font-size:clamp(34px,6vw,56px);letter-spacing:-2px;margin:46px 0 8px;line-height:1.05}p{line-height:1.5}.panel{background:#1c2b28;border:1px solid #40544c;border-radius:24px;padding:24px;margin-top:24px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}label{display:block;font-weight:600;margin-bottom:8px}input,select,button{font:inherit;border-radius:12px;padding:13px;border:1px solid #52675f;background:#14221e;color:#f6f8f3;max-width:100%}input[type=url],select{width:100%}button{background:var(--accent);color:#10261d;border:0;cursor:pointer;font-weight:700}button:disabled{opacity:.45;cursor:not-allowed}button.secondary{background:#344d42;color:#fff}a{color:var(--accent)}.line{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.line input[type=url]{flex:1;min-width:190px}.drop{border:1px dashed #769889;border-radius:16px;padding:18px;background:#14221e}#preview{max-width:100%;max-height:210px;display:block;border-radius:12px}#result{white-space:pre-wrap;color:#c7e7d6;min-height:24px}fieldset{border:0;margin:0;padding:0}footer{margin-top:24px;font-size:13px;color:var(--muted)}@media(max-width:620px){.grid{grid-template-columns:1fr}.panel{padding:18px}h1{margin-top:32px}.line button{width:100%}}
 </style>
 <main><header><strong class="logo">◉ MediaUnwrap</strong><small>BROWSER · PRIVATE STUDIO</small></header>
-<h1>Your media.<br>Any useful format.</h1><p class="muted">Import a video, photo or audio file, select a quality and format, and download the result. No account, no media uploads. Conversion runs on your device; first use downloads the conversion engine.</p>
-<section class="panel"><label for="url">01 / Paste a media or platform URL</label><div class="line"><input id="url" type="url" placeholder="https://…"><button class="secondary" id="import">Import</button></div>
-<p class="muted">YouTube, Shorts and Instagram links open official export guidance. Direct, authorized media files require server permission (CORS).</p><div id="guidance" aria-live="polite"></div>
-<div class="drop"><label for="file">Or choose your downloaded original</label><input type="file" id="file" accept=".mp4,.mov,.m4v,.webm,.mkv,.mp3,.wav,.m4a,.jpg,.jpeg,.png,.webp"><p class="muted">Browser edition · up to 100 MB · 10 minutes</p></div>
+<h1>Your media.<br>Any useful format.</h1><p class="muted">Paste an authorized direct media link, choose the format and quality, and download. No manual uploads or account. Conversion runs on your device; first use downloads the conversion engine.</p>
+<section class="panel"><label for="url">Paste a direct media link</label><div class="line"><input id="url" type="url" placeholder="https://example.com/video.mp4" autocomplete="off"><button id="import">Analyze link</button></div>
 <p><label><input id="rights" type="checkbox"> I own this media or have permission to download and convert it.</label></p>
-<button id="analyze">Check available formats</button></section>
+<p class="muted">Direct HTTPS media links with source permission (CORS). Up to 100 MB · 10 minutes.</p><div id="guidance" aria-live="polite"></div>
+</section>
 <section class="panel" id="options" hidden><h2>02 / Choose your export</h2><div class="grid"><div><div id="previewBox"></div><p id="details"></p></div><fieldset><label for="format">File format</label><select id="format"></select><p><label for="quality">Video quality</label><select id="quality"></select></p><p><label for="bitrate">Audio bitrate</label><select id="bitrate"><option>128</option><option selected>192</option><option>256</option><option>320</option></select></p><button id="convert">Download media</button></fieldset></div></section>
 <p role="status" id="result"></p><section class="panel" aria-labelledby="guide"><h2 id="guide">Download and convert your own media</h2>
-<h3>YouTube video downloader &amp; Shorts: official export guide</h3><p>Download your own uploaded videos through YouTube Studio or Google Takeout, or obtain a file that the rights holder has explicitly offered for download. Import it into MediaUnwrap and choose your desired video quality or MP3 when it contains authorized audio. YouTube links identify the platform; they do not extract streams.</p>
-<h3>Instagram video downloader &amp; Reels: official export guide</h3><p>For your own Instagram videos, Reels and photos, use Instagram’s Download Your Information or a download offered by the creator. Then import the file. MediaUnwrap does not scrape Instagram or bypass platform controls.</p>
+<h3>YouTube video downloader &amp; Shorts: official export guide</h3><p>Download your own uploaded videos through YouTube Studio or Google Takeout, or obtain a file that the rights holder has explicitly offered for download. If you have an authorized direct media URL for your own file, paste it into MediaUnwrap and choose your desired video quality or MP3 when it contains authorized audio. YouTube links identify the platform; they do not extract streams.</p>
+<h3>Instagram video downloader &amp; Reels: official export guide</h3><p>For your own Instagram videos, Reels and photos, use Instagram’s Download Your Information or a download offered by the creator. Then use an authorized direct media file link. MediaUnwrap does not scrape Instagram or bypass platform controls.</p>
 <h3>MP4 to MP3 and image conversion</h3><p>Convert permitted recordings and videos into MP3, WAV or M4A, choose a smaller video resolution, or convert photos between JPEG, PNG and WebP.</p></section>
 <footer>Only convert media you own or are authorized to use. This tool does not scrape or bypass social platforms. Original resolution is retained where possible; lower quality options never invent missing detail. <a href="./engine/LICENSE">FFmpeg core license (GPL-2.0-or-later)</a> · <a href="https://github.com/ffmpegwasm/ffmpeg.wasm">FFmpeg.wasm source &amp; build instructions</a>.</footer></main>
 <script type="module">
 import {inspectMedia,convertMedia} from "./engine.js";
-const $=id=>document.getElementById(id);let selected=null,info=null,previewUrl=null;
-function reset(){info=null;$('options').hidden=true;$('result').textContent=''}
-function choose(file){selected=file;reset();$('result').textContent=file.name+' selected. Check available formats.'}
-$('file').onchange=()=>{if($('file').files[0])choose($('file').files[0])};
-const link=(title,url)=>{const a=document.createElement('a');a.textContent=title;a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a};
-$('import').onclick=async()=>{const g=$('guidance');g.replaceChildren();let u;try{u=new URL($('url').value);if(u.protocol!=='https:'||u.username||u.password)throw Error()}catch{g.textContent='Enter a valid HTTPS URL.';return}const h=u.hostname.toLowerCase().replace(/^www\./,'');if(h==='youtube.com'||h.endsWith('.youtube.com')||h==='youtu.be'||h==='instagram.com'||h.endsWith('.instagram.com')){g.append('Platform detected. Use the official export/download for your own media, then upload the file here. ',h.includes('instagram')?link('Instagram: download your information','https://accountscenter.instagram.com/info_and_permissions/dyi/'):link('YouTube: download your videos','https://support.google.com/youtube/answer/56100'));return}
-if(!$('rights').checked){g.textContent='Confirm you have permission first.';return}let ext=u.pathname.match(/\.(mp4|mov|m4v|webm|mkv|mp3|wav|m4a|jpg|jpeg|png|webp)$/i);if(!ext){g.textContent='Use a direct media file link with a supported extension, not a webpage.';return}
-$('import').disabled=true;try{const r=await fetch(u.href,{mode:'cors',credentials:'omit',redirect:'error'});if(!r.ok||!(/^(video|audio|image)\//.test(r.headers.get('content-type')||'')||r.headers.get('content-type')==='application/octet-stream'))throw Error('The link is not an accessible media file.');let reader=r.body.getReader(),parts=[],n=0;for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>100*1024*1024){await reader.cancel();throw Error('File exceeds 100 MB.')}parts.push(value)}choose(new File(parts,'import'+ext[0],{type:r.headers.get('content-type')}));g.textContent='Direct media imported.'}catch(e){g.textContent=e.message+' If the source blocks direct downloads, use its official export.'}finally{$('import').disabled=false}};
-$('analyze').onclick=async()=>{if(!selected||!$('rights').checked){$('result').textContent='Choose a file and confirm permission.';return}$('analyze').disabled=true;$('result').textContent='Checking media…';try{info=await inspectMedia(selected,message=>$('result').textContent=message);$('format').replaceChildren(...info.formats.map(x=>new Option(x.toUpperCase(),x)));$('quality').replaceChildren(...info.qualities.map(x=>new Option(x==='original'?'Original resolution':x+'p',x)));$('details').textContent=selected.name+' · '+info.kind+' · '+(info.width?info.width+' × '+info.height+' · ':'')+info.duration+' s';if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(selected);let p=document.createElement(info.kind==='photo'?'img':info.kind==='video'?'video':'audio');p.id='preview';p.src=previewUrl;p.controls=true;if(info.kind==='photo')p.alt='Selected photo';$('previewBox').replaceChildren(p);$('options').hidden=false;$('result').textContent='Ready to export.';sync()}catch(e){$('result').textContent=e.message}finally{$('analyze').disabled=false}};
-function sync(){let fmt=$('format').value,isVideo=['mp4','webm'].includes(fmt);$('quality').disabled=!isVideo;if(!isVideo)$('quality').value='original';$('bitrate').disabled=!['mp3','m4a','mp4'].includes(fmt)}$('format').onchange=sync;
-$('convert').onclick=async()=>{if(!selected||!info||!$('rights').checked)return;$('convert').disabled=true;$('result').textContent='Converting… Keep this page open.';try{let blob=await convertMedia(selected,info,$('format').value,$('quality').value,Number($('bitrate').value),message=>$('result').textContent=message),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='MediaUnwrap-'+$('quality').value+'.'+$('format').value;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);$('result').textContent='Download ready.'}catch(e){$('result').textContent=e.message}finally{$('convert').disabled=false}};
+const $=id=>document.getElementById(id);let selected=null,info=null,previewUrl=null,busy=false;
+const status=m=>{$('result').textContent=m};
+function clear(){selected=null;info=null;$('options').hidden=true;$('guidance').textContent='';status('');if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}$('previewBox').replaceChildren()}
+function setBusy(v){busy=v;$('url').disabled=v;$('import').disabled=v;$('rights').disabled=v;$('convert').disabled=v}
+$('url').addEventListener('input',clear);
+$('rights').addEventListener('change',()=>{if(!$('rights').checked)clear()});
+const mediaTypes={'video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm','video/x-matroska':'mkv','audio/mpeg':'mp3','audio/mp3':'mp3','audio/wav':'wav','audio/x-wav':'wav','audio/mp4':'m4a','audio/x-m4a':'m4a','image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+function isSocial(h){return h==='youtu.be'||h==='youtube.com'||h.endsWith('.youtube.com')||h==='instagram.com'||h.endsWith('.instagram.com')}
+async function analyzeLink(){
+ if(busy)return;clear();
+ let u;try{u=new URL($('url').value);if(u.protocol!=='https:'||u.username||u.password)throw Error()}catch{status('Enter a valid HTTPS media link.');return}
+ if(isSocial(u.hostname.toLowerCase())){
+   const platform=u.hostname.toLowerCase().includes('instagram')?'Instagram':'YouTube';
+   $('guidance').textContent=platform+' page link detected. This is a webpage, not a direct media file. MediaUnwrap cannot extract protected platform streams. For authorized media, use a direct downloadable file link. You stay on this page.';
+   return
+ }
+ if(!$('rights').checked){status('Confirm that you have permission to download and convert the media.');return}
+ setBusy(true);status('Checking the source link…');
+ let reader;
+ try{
+   let response=await fetch(u.href,{mode:'cors',credentials:'omit',redirect:'error'});
+   if(!response.ok)throw Error('The source did not allow the download.');
+   const type=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+   const extension=u.pathname.match(/\.(mp4|mov|m4v|webm|mkv|mp3|wav|m4a|jpg|jpeg|png|webp)$/i);
+   const ext=mediaTypes[type]||(type==='application/octet-stream'&&extension?extension[1].toLowerCase():null);
+   if(!ext)throw Error('This link is a webpage or an unsupported file type.');
+   const length=Number(response.headers.get('content-length')||0);
+   if(length>100*1024*1024)throw Error('File exceeds 100 MB.');
+   reader=response.body.getReader();const parts=[];let n=0;
+   for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>100*1024*1024){await reader.cancel();throw Error('File exceeds 100 MB.')}parts.push(value);status('Reading media… '+(n/1024/1024).toFixed(1)+' MB')}
+   selected=new File(parts,'source.'+ext,{type});
+   info=await inspectMedia(selected,status);
+   $('format').replaceChildren(...info.formats.map(x=>new Option(x.toUpperCase(),x)));
+   $('quality').replaceChildren(...info.qualities.map(x=>new Option(x==='original'?'Original resolution':x+'p',x)));
+   $('details').textContent=info.kind+' · '+(info.width?info.width+' × '+info.height+' · ':'')+info.duration+' s';
+   previewUrl=URL.createObjectURL(selected);const p=document.createElement(info.kind==='photo'?'img':info.kind==='video'?'video':'audio');p.id='preview';p.src=previewUrl;p.controls=true;if(info.kind==='photo')p.alt='Media preview';$('previewBox').replaceChildren(p);$('options').hidden=false;sync();status('Ready. Choose your format and download.');
+ }catch(e){selected=null;info=null;$('options').hidden=true;status((e.message||'Unable to read this link.')+' Use an authorized direct HTTPS media link that permits browser access.')}
+ finally{setBusy(false)}
+}
+$('import').onclick=analyzeLink;
+$('url').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();analyzeLink()}});
+function sync(){const fmt=$('format').value,isVideo=['mp4','webm'].includes(fmt);$('quality').disabled=!isVideo;if(!isVideo)$('quality').value='original';$('bitrate').disabled=!['mp3','m4a','mp4'].includes(fmt)}$('format').onchange=sync;
+$('convert').onclick=async()=>{
+ if(!selected||!info||!$('rights').checked||busy)return;
+ setBusy(true);status('Converting… Keep this page open.');
+ try{const blob=await convertMedia(selected,info,$('format').value,$('quality').value,Number($('bitrate').value),status),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='MediaUnwrap-'+$('quality').value+'.'+$('format').value;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);status('Download ready.')}
+ catch(e){status(e.message)}
+ finally{setBusy(false)}
+};
 </script></html>
